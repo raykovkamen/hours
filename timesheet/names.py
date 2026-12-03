@@ -36,11 +36,13 @@ def parse_span(text: str) -> tuple[int, int | None]:
     return start, end
 
 
-def add(log_dir: Path, day: date, span: str, site: str) -> dict:
+def add(log_dir: Path, day: date, span: str, site: str, source: str | None = None) -> dict:
     parse_span(span)
     if not site.strip() or site.strip().startswith("?"):
         raise ValueError("name the client, e.g. Shelly")
     rec = {"at": span.strip(), "site": site.strip(), "added": datetime.now().isoformat(timespec="seconds")}
+    if source and source.strip():
+        rec["from"] = source.strip()
     log_dir.mkdir(exist_ok=True)
     with open(names_file(log_dir, day), "a", encoding="utf-8") as f:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
@@ -59,10 +61,12 @@ def apply(log_dir: Path, tl: Timeline) -> Report:
             site = str(rec["site"]).strip()
         except (ValueError, KeyError, TypeError):
             continue
-        done = tl.rename(start, site, end)
+        source = str(rec.get("from") or "").strip() or None
+        done = tl.rename(start, site, end, source)
         if done:
             for old, first, last in done:
                 details.append(f"  named {first // 60:02d}:{first % 60:02d}-{last // 60:02d}:{last % 60:02d} [{old}] -> {site}")
         else:
-            details.append(f"  name {rec['at']} -> {site}: no ? row at that time (nothing changed)")
+            what = f"{source} time" if source else "? row"
+            details.append(f"  name {rec['at']} -> {site}: no {what} at that time (nothing changed)")
     return Report(SOURCE, f"Names: {len(details)} named row(s)", details, details)

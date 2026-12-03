@@ -127,14 +127,14 @@ def cmd_add(args, cfg, sites) -> int:
 
 def cmd_name(args, cfg, sites) -> int:
     try:
-        names.add(cfg.log_dir, args.day, args.at, args.client)
+        names.add(cfg.log_dir, args.day, args.at, args.client, args.source)
     except ValueError as e:
         sys.exit(f"name: {e}")
     tl = Timeline(args.day)
     for src in SOURCES:
         src.collect(cfg, sites, tl)
     start, end = names.parse_span(args.at)
-    done = tl.rename(start, args.client, end)
+    done = tl.rename(start, args.client, end, args.source)
     if done:
         for old, first, last in done:
             print(f"Named {first // 60:02d}:{first % 60:02d}-{last // 60:02d}:{last % 60:02d} on {args.day}: {old} -> {args.client}")
@@ -260,6 +260,8 @@ def main(argv: list[str] | None = None) -> int:
     if command == "name":
         ap.add_argument("at", metavar="HH:MM[-HH:MM]", help="a minute inside the ? row (a span limits it to that time)")
         ap.add_argument("client", help="the client, as the table names it: Shelly")
+        ap.add_argument("--from", dest="source", metavar="CLIENT",
+                        help="move this client's time in the span instead of a ? row (give a span: 09:00-18:00)")
     if command not in ("check", "adopt"):
         ap.add_argument("day", nargs="?", type=date.fromisoformat, default=date.today(), help="YYYY-MM-DD (default: today)")
     if command == "adopt":

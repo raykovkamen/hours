@@ -127,6 +127,19 @@ Settings → Apps → API Token in ClickUp. Put it in `config.toml` under `[clic
 `CLICKUP_TOKEN`. It reads your own time entries and writes new ones. It is never printed, never logged,
 and you never paste it into a chat. Not even to me.
 
+### 🔌 The Claude connectors
+
+Two claude.ai connectors let `/hours` ask around on its own. Turn them on in Claude
+(Settings → Connectors) and sign in once; Claude Code picks them up from your claude.ai account.
+
+- **Gmail** — names the `? meeting` rows: a free/busy calendar only says `Busy`, so `/hours` finds the
+  invitation in your inbox and takes the client from its title or the attendees' domains.
+- **ClickUp** — when a new Shopify store shows up, finds the ClickUp list with the store's name for its
+  `sites.txt` line; when a push is blocked, offers your recent tasks to log on.
+
+Without them everything still works: meeting rows stay `?` until you name them, and new stores get no list
+until you add one. The connector is not the token — `push` always uses the token from `config.toml`.
+
 ---
 
 ## 📞 How to retain our services

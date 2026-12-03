@@ -88,12 +88,19 @@ class Timeline:
     def at(self, when: time) -> int:
         return when.hour * 60 + when.minute
 
-    def rename(self, minute: int, site: str, until: int | None = None) -> list[tuple[str, int, int]]:
+    def rename(self, minute: int, site: str, until: int | None = None,
+               source: str | None = None) -> list[tuple[str, int, int]]:
         """Give the `?` keys claiming `minute` to `site`: within [minute, until) when `until` is set, otherwise
-        over each key's unbroken run of minutes around `minute` (a meeting, a session). Returns (old key,
+        over each key's unbroken run of minutes around `minute` (a meeting, a session). With `source`, the
+        keys of that named client (and its task rows) move instead of the `?` keys. Returns (old key,
         first minute, end minute) per renamed key."""
+        if source:
+            keys = {k for m in range(minute, until if until is not None else minute + 1)
+                    for k in self.claims.get(m, ()) if k == source or k.startswith(f"{source} @")}
+        else:
+            keys = {k for k in self.claims.get(minute, ()) if k.startswith("?")}
         done = []
-        for old in sorted(k for k in self.claims.get(minute, ()) if k.startswith("?")):
+        for old in sorted(keys):
             if until is not None:
                 span = [m for m in range(minute, until) if old in self.claims.get(m, ())]
             else:
@@ -103,6 +110,8 @@ class Timeline:
                 while old in self.claims.get(hi + 1, ()):
                     hi += 1
                 span = list(range(lo, hi + 1))
+            if not span:
+                continue
             for m in span:
                 self.claims[m].discard(old)
                 self.claims[m].add(site)
