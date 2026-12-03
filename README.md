@@ -61,6 +61,20 @@ They testify onto a one-minute grid. Then:
 
 Three steps. No retainer. One question asked, and it's `check`.
 
+**The easy way — let Claude do it.** Paste this into Claude Code:
+
+```
+Install the hours skill: clone https://github.com/raykovkamen/hours.git into ~/.claude/skills/hours
+(on Windows %USERPROFILE%\.claude\skills\hours), then read its SKILL.md and follow "/hours setup".
+```
+
+Claude checks Python and git, finds your repository folders, asks how your team uses ClickUp, installs
+ActivityWatch and the VS Code extension, fills in your clients and runs `check` until it passes. It stops
+for the few things only you can do: pasting the ClickUp token (and the calendar address) into
+`config.toml`, the browser extension, and turning on the connectors. Restart Claude Code afterwards.
+
+**Or by hand:**
+
 **macOS / Linux**
 ```bash
 git clone https://github.com/raykovkamen/hours.git ~/.claude/skills/hours

@@ -1,9 +1,9 @@
 ---
 name: hours
-description: Daily timesheet — today's (or a given day's) hours per client from local evidence (ActivityWatch with browser URLs and VS Code, Claude Code sessions, git commits, calendar meetings, manual notes). Use when the user asks for today's hours / time for today's tasks, or runs /hours [YYYY-MM-DD]. `/hours push [YYYY-MM-DD]` logs the table into ClickUp; `/hours add "Client call" 30m` notes unseen time; `/hours week` shows the week; `/hours check` verifies the installation.
+description: Daily timesheet — today's (or a given day's) hours per client from local evidence (ActivityWatch with browser URLs and VS Code, Claude Code sessions, git commits, calendar meetings, manual notes). Use when the user asks for today's hours / time for today's tasks, or runs /hours [YYYY-MM-DD]. `/hours push [YYYY-MM-DD]` logs the table into ClickUp; `/hours add "Client call" 30m` notes unseen time; `/hours week` shows the week; `/hours check` verifies the installation; `/hours setup` installs it for a new user (also when asked to install the skill from its GitHub link).
 ---
 
-All commands run from this skill's base directory (shown above) with `py -3 -I hours.py …` on Windows and `python3 -I hours.py …` on macOS/Linux. `$ARGUMENTS` is `[push|add|week|check] …`; a date (`YYYY-MM-DD`) defaults to today.
+All commands run from this skill's base directory (shown above) with `py -3 -I hours.py …` on Windows and `python3 -I hours.py …` on macOS/Linux. `$ARGUMENTS` is `[push|add|week|check|setup] …`; a date (`YYYY-MM-DD`) defaults to today.
 
 ## `/hours [DAY]` — the table
 
@@ -58,5 +58,22 @@ Only when the user asks to fix, tidy or nest the tasks the skill created before 
 ## `/hours check` — verify the installation
 
 Run `hours.py check` and show its output. Every `FAIL` line says what to fix and every `tip` line names an optional improvement (browser extension, VS Code extension, calendar); help the user with them (copy the example files, set `git_roots`, start ActivityWatch, add the token, set `calendar_ics`).
+
+## `/hours setup` — install for a new user
+
+When the user asks to install or set up this skill (or says they were given its GitHub link), do every step yourself, in order, and stop only for what needs the user's own hands. `<dir>` is `~/.claude/skills/hours` (Windows: `%USERPROFILE%\.claude\skills\hours`); `<py>` is `py -3 -I` on Windows, `python3 -I` elsewhere.
+
+1. **Python and git.** `<py> --version` must say 3.11 or newer, and `git --version` must work. If either is missing, install it (Windows: `winget install --id Python.Python.3.13 --exact` / `winget install --id Git.Git --exact`; macOS: `brew install python git`) after telling the user, then continue.
+2. **Code.** If `<dir>` does not exist, `git clone https://github.com/raykovkamen/hours.git <dir>`; if it exists, `git -C <dir> pull`. Never overwrite an existing `config.toml`, `sites.txt` or `logs/`.
+3. **Personal files.** Copy `config.example.toml` to `config.toml` and `sites.example.txt` to `sites.txt` only if they do not exist yet.
+4. **`git_roots`.** Find the folders that hold the user's repositories: look in the usual places (home, `~/work`, `~/projects`, `~/code`, `~/dev`, and on Windows the top level of every drive, e.g. `D:/PROJECTS`) for folders whose sub-folders contain `.git`, two levels deep at most. Show the list, let the user drop or add folders, and write it to `[sources] git_roots` with forward slashes. Check `git config --global user.email` is the address the user commits with; if not, set `[sources] git_author`.
+5. **ClickUp mode.** Ask the user whether their team logs time on existing tasks (`mode = "existing"`, the default) or wants one new task per client per day (`mode = "create"`). If the team already uses `hours`, use whatever a teammate tells them; set `[clickup] mode` accordingly.
+6. **ClickUp token.** The user pastes it into `config.toml` themselves: tell them where (`[clickup] token`, from ClickUp → Settings → Apps → API Token), or that `CLICKUP_TOKEN` in the environment works too. Never ask for the token in the chat, never print the file after they edit it. If the token sees several workspaces `check` says so; then set `[clickup] team_id` (the number in the ClickUp URL).
+7. **ActivityWatch** (optional, recommended: ask once). Install it (Windows `winget install --id ActivityWatch.ActivityWatch --exact`, macOS `brew install --cask activitywatch`) and start it once. Install the VS Code extension yourself (`code --install-extension ActivityWatch.aw-watcher-vscode`) and tell the user to reload VS Code. The browser extension needs the user: "ActivityWatch Web Watcher" from the Chrome Web Store / Firefox Add-ons.
+8. **Calendar** (optional). Tell the user to put their calendar's secret iCal address into `[sources] calendar_ics` themselves (README, "Calling the calendar as a witness"); never ask for it in the chat.
+9. **Claude connectors** (optional). Tell the user to turn on Gmail and ClickUp in Claude → Settings → Connectors (README, "The Claude connectors").
+10. **Clients.** Replace the `acme` example in `sites.txt` with the user's clients: ask which clients they work for, or take a teammate's `sites.txt` if offered (remove every `parent:<id>` from it: those are the teammate's own tasks). For each client write the repository folder name, the store's `admin.shopify.com/store/<handle>`, and in create mode its ClickUp list (`clickup_search` for a list with the client's name → `| list:<id>`). Format is in `sites.example.txt`. New Shopify stores are also added automatically later (see the table section).
+11. **Verify.** Run `<py> hours.py check` and fix every `FAIL` line until there are none; `tip` lines are optional. Then run `<py> hours.py` and show the table.
+12. Tell the user in two lines what is set up, what they still have to do by hand (token, browser extension, calendar, connectors — only those still missing), and that a restart of Claude Code makes `/hours` available as a command.
 
 Never set this up as a scheduled task, cron or hook.
