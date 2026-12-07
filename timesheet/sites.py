@@ -12,6 +12,7 @@ session, which produces a row keyed "Site @task" so one client can fill several 
 Create mode adds two references after the `|`: `list:ID`, the list where the client's daily tasks
 are opened, and `parent:ID`, the client's parent task under which every daily task is filed as a
 subtask. The push writes `parent:` itself once it has created that task (see `set_parent`).
+`personal` after the `|` marks the site as the user's own time: its minutes are left out of the day.
 """
 from __future__ import annotations
 
@@ -46,6 +47,7 @@ class Sites:
         self.tasks: dict[str, str] = {}
         self.lists: dict[str, str] = {}  # site -> ClickUp list id where daily tasks are created (create mode)
         self.parents: dict[str, str] = {}  # site -> parent task whose subtasks the daily tasks are (create mode)
+        self.personal: set[str] = set()  # sites marked `personal`: own time, never reported
         source = path if path.exists() else example
         self.using_example = source is not None and source != path
         if source and source.exists():
@@ -60,8 +62,10 @@ class Sites:
             pattern, site = pattern.strip().lower(), site.strip()
             if pattern and site:
                 self.rules.append((pattern, site))
-                for ref in refs.split():  # "86cabc123" (default task), "list:901524027003", "parent:86cabc999"
-                    if ref.lower().startswith("list:"):
+                for ref in refs.split():  # "86cabc123" (default task), "list:901524027003", "parent:86cabc999", "personal"
+                    if ref.lower() == "personal":
+                        self.personal.add(site)
+                    elif ref.lower().startswith("list:"):
                         self.lists.setdefault(site, ref[5:])
                     elif ref.lower().startswith("parent:"):
                         self.parents.setdefault(site, ref[7:])

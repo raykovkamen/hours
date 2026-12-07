@@ -281,6 +281,9 @@ container (`D:\MIGRATION\brava-migration`) is matched by its own name too. New S
 line from you: `/hours` reads the store name from the admin tab (`store_names.py`) and files the handle under
 the right client.
 
+Your own projects don't belong on a timesheet: add `personal` after the `|` (`renovation = Renovation | personal`)
+and that time leaves the day — no row, no push, and the minutes around it it would have lent itself to go too.
+
 ---
 
 ## ⚠️ The fine print (read it, because I won't say it twice)

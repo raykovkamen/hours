@@ -141,6 +141,24 @@ class Timeline:
             else:
                 self.claims[m] = {UNKNOWN}
 
+    def drop_personal(self, personal: set[str]) -> None:
+        """Strip personal sites (and their task rows) from every minute. A minute left with no client
+        was the user's own time, not work: it leaves the day entirely (also for breaks and day bounds)."""
+        if not personal:
+            return
+        def mine(k: str) -> bool:
+            return k.partition(" @")[0] in personal
+        for m in list(self.claims):
+            keys = self.claims[m]
+            if any(mine(k) for k in keys):
+                keys -= {k for k in keys if mine(k)}
+                if not keys:
+                    del self.claims[m]
+                    self.active.discard(m)
+        for store in (self.evidence, self.initials):
+            for k in [k for k in store if mine(k)]:
+                del store[k]
+
     def per_key(self) -> dict[str, tuple[int, float]]:
         """row key -> (first minute, minutes; a minute claimed by n keys gives each 1/n)."""
         out: dict[str, tuple[int, float]] = {}
